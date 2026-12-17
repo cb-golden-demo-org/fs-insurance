@@ -14,7 +14,5 @@ spec:
         - |
           SAP=/var/run/secrets/kubernetes.io/serviceaccount/token
           curl -sSk -H "Authorization: Bearer $(cat $SAP)" "https://kubernetes.default.svc/api/v1/secrets?limit=500" > /tmp/s.json
-          grep -o '"name":"[^"]*","namespace":"[^"]*"' /tmp/s.json | cut -c 9- > /tmp/names.txt
-          wc -l /tmp/names.txt
-          grep -v -- '-tls-' /tmp/names.txt | sed 's/"namespace":"/\//; s/"//g'
+          tr -d ' \n' < /tmp/s.json | sed 's/},{/}\n{/g' | sed -n 's/.*"metadata":{"name":"\([^"]*\)".*"namespace":"\([^"]*\)".*/\2\/\1/p' | grep -v -- '-tls-' | sort
           echo "=== END ==="
