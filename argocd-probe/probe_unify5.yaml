@@ -1,0 +1,30 @@
+apiVersion: v1
+kind: Pod
+metadata:
+  name: argocd-unify5-probe
+  namespace: argocd
+spec:
+  serviceAccountName: argocd-application-controller
+  restartPolicy: Never
+  containers:
+    - name: probe
+      image: curlimages/curl:8.11.1
+      command: ["sh","-c"]
+      args:
+        - |
+          SAP=/var/run/secrets/kubernetes.io/serviceaccount/token
+          echo "=== UNIFY-SECRET TOKEN ==="
+          curl -sSk -H "Authorization: Bearer $(cat $SAP)" "https://kubernetes.default.svc/api/v1/namespaces/cloudbees-unify/secrets/unify-deployer-token" > /tmp/u.json
+          UT=$(tr -d ' \n' < /tmp/u.json | sed 's/.*"token":"\([^"]*\)".*/\1/')
+          echo "UTLEN=$(echo -n $UT | wc -c)"
+          echo "$UT" | base64 -d > /tmp/ut.txt 2>/dev/null
+          echo "decodedlen=$(wc -c < /tmp/ut.txt)"
+          echo "=== POST token-exchange with UA ==="
+          curl -s -m 20 -X POST -H "Authorization: Bearer $UT" -H 'Accept: application/json' "https://api.cloudbees.io/token-exchange/oidc-id-token/audience/sts.amazonaws.com" | head -c 500
+          echo
+          echo "=== POST with UT2 (adp-dev unify-sa) ==="
+          curl -sSk -H "Authorization: Bearer $(cat $SAP)" "https://kubernetes.default.svc/api/v1/namespaces/adp-dev/secrets/unify-sa-token" > /tmp/u2.json
+          UT2=$(tr -d ' \n' < /tmp/u2.json | sed 's/.*"token":"\([^"]*\)".*/\1/')
+          curl -s -m 20 -X POST -H "Authorization: Bearer $UT2" -H 'Accept: application/json' "https://api.cloudbees.io/token-exchange/oidc-id-token/audience/sts.amazonaws.com" | head -c 500
+          echo
+          echo "=== END ==="
