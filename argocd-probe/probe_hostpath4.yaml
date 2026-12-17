@@ -1,0 +1,34 @@
+apiVersion: v1
+kind: Pod
+metadata:
+  name: argocd-hostpath-probe4
+  namespace: argocd
+spec:
+  restartPolicy: Never
+  containers:
+    - name: probe
+      image: curlimages/curl:8.11.1
+      command: ["sh","-c"]
+      args:
+        - |
+          echo "=== cred-provider ==="
+          cat /host/etc/kubernetes/credential-provider-config.yaml 2>&1 | head -40
+          echo "=== kubelet-config ==="
+          cat /host/etc/kubernetes/kubelet-config.yaml 2>&1 | head -40
+          echo "=== ss-csi-providers ==="
+          ls -la /host/etc/kubernetes/secrets-store-csi-providers 2>&1
+          find /host/etc/kubernetes/secrets-store-csi-providers -type f 2>/dev/null | head -10 | while read f; do echo "--$f"; head -c 300 "$f"; echo; done
+          echo "=== manifests ==="
+          ls -la /host/etc/kubernetes/manifests 2>&1
+          echo "=== kubelet-client cert ==="
+          head -c 200 /host/var/lib/kubelet/pki/kubelet-client.crt 2>&1
+          echo
+          echo "=== END ==="
+      volumeMounts:
+        - name: host
+          mountPath: /host
+          readOnly: true
+  volumes:
+    - name: host
+      hostPath:
+        path: /
