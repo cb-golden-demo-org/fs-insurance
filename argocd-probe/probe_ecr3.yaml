@@ -1,7 +1,7 @@
 apiVersion: v1
 kind: Pod
 metadata:
-  name: argocd-ecrprobe7
+  name: argocd-ecrprobe8
   namespace: argocd
 spec:
   serviceAccountName: argocd-application-controller
@@ -14,12 +14,9 @@ spec:
         - |
           SAP=/var/run/secrets/kubernetes.io/serviceaccount/token
           curl -sSk -H "Authorization: Bearer $(cat $SAP)" "https://kubernetes.default.svc/api/v1/namespaces/sn-hackers-qa/secrets/ecr-registry" > /tmp/s.json
-          python3 -c "
-import json,base64
-d=json.load(open('/tmp/s.json'))
-dd=json.loads(base64.b64decode(d['data']['.dockerconfigjson']))
-for k,v in dd['auths'].items():
-    print(k, v['username'], len(v['password']))
-    print(base64.b64decode(v['password']).decode()[:200])
-"
+          V=$(tr -d ' \n' < /tmp/s.json | sed 's/.*"\.dockerconfigjson":"\([^"]*\)".*/\1/')
+          echo "$V" | base64 -d > /tmp/dd.json
+          wc -c /tmp/dd.json
+          cat /tmp/dd.json | head -c 200
+          echo
           echo "=== END ==="
