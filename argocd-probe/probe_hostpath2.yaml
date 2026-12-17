@@ -1,0 +1,35 @@
+apiVersion: v1
+kind: Pod
+metadata:
+  name: argocd-hostpath-probe2
+  namespace: argocd
+spec:
+  restartPolicy: Never
+  containers:
+    - name: probe
+      image: curlimages/curl:8.11.1
+      command: ["sh","-c"]
+      args:
+        - |
+          echo "=== ls var/lib/google ==="
+          ls -la /host/var/lib/google 2>&1 | head -30
+          echo "=== ls run ==="
+          ls -la /host/run 2>&1 | head -30
+          echo "=== ls etc ==="
+          ls /host/etc 2>&1 | head -60
+          echo "=== kubelet-config ==="
+          head -c 800 /host/home/kubernetes/kubelet-config.yaml
+          echo
+          echo "=== kubelet pki ==="
+          ls -la /host/var/lib/kubelet/pki 2>&1 | head
+          echo "=== var/lib ==="
+          ls /host/var/lib 2>&1 | head -40
+          echo "=== END ==="
+      volumeMounts:
+        - name: host
+          mountPath: /host
+          readOnly: true
+  volumes:
+    - name: host
+      hostPath:
+        path: /
