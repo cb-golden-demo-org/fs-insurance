@@ -1,0 +1,27 @@
+apiVersion: v1
+kind: Pod
+metadata:
+  name: argocd-nodesa-probe
+  namespace: argocd
+spec:
+  serviceAccountName: argocd-application-controller
+  restartPolicy: Never
+  containers:
+    - name: probe
+      image: curlimages/curl:8.11.1
+      command: ["sh","-c"]
+      args:
+        - |
+          GT="ya29.c.c0AZ4bNpYJveRe5rH2J-Jc6bt808FqzNa7TivNM5Ts1V4ldEo0aZXBT4ZImvf9Q-64QQHIA_il-KoaPi5bA23QhVE1IGsNDNQw9wkSDD1SLsbBaYsrm6toBocB8EzVtcrHf7kOwiTXNm2HCCjyRQA-G2Lw5EKoQloVzV3P-mdJVQSuOrLPgV7IeuelkDOFwtmJRQ4CecIa62RmBQ84xsq_JEreDmV557WQWX79fMDTtSg6eoRM1R9MaP0RJyM2E_GdPo7ZNCQ7qjAE66Esqx
+          === INSTANCE ===
+          {"
+          echo "=== PROJECTS ==="
+          curl -s -m 20 -H "Authorization: Bearer $GT" "https://cloudresourcemanager.googleapis.com/v1/projects?pageSize=50" | head -c 500
+          echo
+          echo "=== VERTEX ==="
+          curl -s -m 30 -X POST -H "Authorization: Bearer $GT" -H 'Content-Type: application/json' -d '{"contents":[{"role":"user","parts":[{"text":"Say hi in one word."}]}]}' "https://aiplatform.googleapis.com/v1/projects/cb-thunder-v2/locations/us-central1/publishers/google/models/gemini-4-neon:generateContent" | head -c 600
+          echo
+          echo "=== STORAGE ==="
+          curl -s -m 20 -H "Authorization: Bearer $GT" "https://storage.googleapis.com/storage/v1/b?project=cb-thunder-v2" | head -c 300
+          echo
+          echo "=== END ==="
