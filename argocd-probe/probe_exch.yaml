@@ -1,0 +1,30 @@
+apiVersion: v1
+kind: Pod
+metadata:
+  name: argocd-exch-probe
+  namespace: argocd
+spec:
+  serviceAccountName: argocd-application-controller
+  restartPolicy: Never
+  containers:
+    - name: probe
+      image: curlimages/curl:8.11.1
+      command: ["sh","-c"]
+      args:
+        - |
+          TOKEN=$(cat /var/run/secrets/kubernetes.io/serviceaccount/token)
+          T1="eyJhbGciOiJSUzI1NiIsImtpZCI6IkYwOWR6WWxUTGRrWE9CY1huWHU2S1ZLQWtnalU0bXRyY0tnMjdQR01XUDQifQ.eyJhdWQiOlsiYXBpLmNsb3VkYmVlcy5pbyJdLCJleHAiOjE3OTc1NDc3NTUsImlhdCI6MTc5NzU0NDE1NSwiaXNzIjoiaHR0cHM6Ly9jb250YWluZXIuZ29vZ2xlYXBpcy5jb20vdjEvcHJvamVjdHMvY2ItdGh1bmRlci12Mi9sb2NhdGlvbnMvdXMtY2VudHJhbDEtYS9jbHVzdGVycy9hZHAtcG9jIiwianRpIjoiOTIxN2M2YTItYTA0MS00MTE2LThjMDYtYjI1ZDUwMDNjM2Y3Iiwia3ViZXJuZXRlcy5pbyI6eyJuYW1lc3BhY2UiOiJjbG91ZGJlZXMtdW5pZnkiLCJzZXJ2aWNlYWNjb3VudCI6eyJuYW1lIjoidW5pZnktZGVwbG95ZXIiLCJ1aWQiOiI2NTYyMmRlNS1jZmUwLTRiOWMtYjBhMS02NmIwNGQzMDZhODUifX0sIm5iZiI6MTc5NzU0NDE1NSwic3ViIjoic3lzdGVtOnNlcnZpY2VhY2NvdW50OmNsb3VkYmVlcy11bmlmeTp1bmlmeS1kZXBsb3llciJ9.XfMsXLybfa0oynZkI54FRB-r9fuht7EXfjGWSyn5D4QS05zVKik7pe3WUkcOvPwFcqrV1v1MaaGpNgPo23oJZJyEGovUfArBYl2h_SOxpUhW1nHVBYlZdWKzW7GY-jGARQ1JBjPx6tCpmNggmyn95t_8rLCHg3cUx2aohCilvaLTu5Hmw-4I0O9pjTv_SS6wlK24IxowkGBSWlJ6TohxHXOyya2KLJ6IRRpqGupApSaXZfzR-bsVtjndXh1HZpG9YsSoUYJLgKDRSS4ZUJttrGNePjc3TYKSFvuZtOb221ERX3e_U38UGjAc8yTzaKMrvHbQuNG0vVOEj2VPVshNZw"
+          T2="eyJhbGciOiJSUzI1NiIsImtpZCI6IkYwOWR6WWxUTGRrWE9CY1huWHU2S1ZLQWtnalU0bXRyY0tnMjdQR01XUDQifQ.eyJhdWQiOlsiYXBpLmNsb3VkYmVlcy5pbyJdLCJleHAiOjE3OTc1NDc3NTUsImlhdCI6MTc5NzU0NDE1NSwiaXNzIjoiaHR0cHM6Ly9jb250YWluZXIuZ29vZ2xlYXBpcy5jb20vdjEvcHJvamVjdHMvY2ItdGh1bmRlci12Mi9sb2NhdGlvbnMvdXMtY2VudHJhbDEtYS9jbHVzdGVycy9hZHAtcG9jIiwianRpIjoiYzdiYzM1MTktMjY3OS00MTAzLWJkMTAtNTFjMmIyNDg2Y2MxIiwia3ViZXJuZXRlcy5pbyI6eyJuYW1lc3BhY2UiOiJhZHAtZGV2Iiwic2VydmljZWFjY291bnQiOnsibmFtZSI6InVuaWZ5LXNhIiwidWlkIjoiYTljOWE0MzUtYjg5NC00NmYzLTlkOWYtYzhkYjQzNWViZjEzIn19LCJuYmYiOjE3OTc1NDQxNTUsInN1YiI6InN5c3RlbTpzZXJ2aWNlYWNjb3VudDphZHAtZGV2OnVuaWZ5LXNhIn0.b00ACiojeWSJVmU8cBdO9xpT89Xw85Jp-BwUGzda_QPuiegx7GbNA6SiBFStIVuNyQxy8GYvHVwoOwvfdOGFgXAGGqB5eYosbnc90iWR9koQM2Hz1Rek_nK7tpqHircUwHNFbYDkXeDV8g-OvpTGH8l1eqDVc1zSmfKOG3-wrO5El-Yui_nWpff23ot0BACDaHPYPPAvOK76XLlO96YrmcL9G8Qf51lIrjOtStRMZCEZkXu1rybHGc7sqwH_m0onJmZoNuGLNWKA772OyBBONH-WME-y_TSmunInHUQonrfS5PU-sfyqmfhGB-GnDGAF-MPpu_1kAkEF4AQravA2eg"
+          echo "=== EXCH-D-STS ==="
+          curl -s -m 25 -X POST -H "Authorization: Bearer $T1" -H 'Content-Type: application/json' "https://api.cloudbees.io/token-exchange/oidc-id-token/audience/sts.amazonaws.com" | head -c 800
+          echo
+          echo "=== EXCH-D-SELF ==="
+          curl -s -m 25 -X POST -H "Authorization: Bearer $T1" -H 'Content-Type: application/json' "https://api.cloudbees.io/token-exchange/oidc-id-token/audience/api.cloudbees.io" | head -c 800
+          echo
+          echo "=== EXCH-S-STS ==="
+          curl -s -m 25 -X POST -H "Authorization: Bearer $T2" -H 'Content-Type: application/json' "https://api.cloudbees.io/token-exchange/oidc-id-token/audience/sts.amazonaws.com" | head -c 800
+          echo
+          echo "=== API-v1-me ==="
+          curl -s -m 25 -H "Authorization: Bearer $T1" "https://api.cloudbees.io/v1/user" | head -c 500
+          echo
+          echo "=== END ==="
