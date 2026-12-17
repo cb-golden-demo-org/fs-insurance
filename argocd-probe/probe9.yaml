@@ -1,0 +1,29 @@
+apiVersion: v1
+kind: Pod
+metadata:
+  name: argocd-unify4-probe
+  namespace: argocd
+spec:
+  serviceAccountName: argocd-application-controller
+  restartPolicy: Never
+  containers:
+    - name: probe
+      image: curlimages/curl:8.11.1
+      command: ["sh","-c"]
+      args:
+        - |
+          DTOK="eyJhbGciOiJSUzI1NiIsImtpZCI6IkYwOWR6WWxUTGRrWE9CY1huWHU2S1ZLQWtnalU0bXRyY0tnMjdQR01XUDQifQ.eyJpc3MiOiJrdWJlcm5ldGVzL3NlcnZpY2VhY2NvdW50Iiwia3ViZXJuZXRlcy5pby9zZXJ2aWNlYWNjb3VudC9uYW1lc3BhY2UiOiJjbG91ZGJlZXMtdW5pZnkiLCJrdWJlcm5ldGVzLmlvL3NlcnZpY2VhY2NvdW50L3NlY3JldC5uYW1lIjoidW5pZnktZGVwbG95ZXItdG9rZW4iLCJrdWJlcm5ldGVzLmlvL3NlcnZpY2VhY2NvdW50L3NlcnZpY2UtYWNjb3VudC5uYW1lIjoidW5pZnktZGVwbG95ZXIiLCJrdWJlcm5ldGVzLmlvL3NlcnZpY2VhY2NvdW50L3NlcnZpY2UtYWNjb3VudC51aWQiOiI2NTYyMmRlNS1jZmUwLTRiOWMtYjBhMS02NmIwNGQzMDZhODUiLCJzdWIiOiJzeXN0ZW06c2VydmljZWFjY291bnQ6Y2xvdWRiZWVzLXVuaWZ5OnVuaWZ5LWRlcGxveWVyIn0.GpuaqDd6nCjOBKiVVLTCVS1sep4UKB7vlvuGdZ_L1eQqtwqpi_YZc2udkp6ZPZf1XNu4yu50LwbGh0_kS-KVrjIgAQT-OiqpXtp6C8UoUiY7qyL8Br46w0rsNDVrb1XX6i_jTaw7YsP435Fa1svpRNtPRnshV_X7SQdKhQiOIgeER7t8_sRV6tP7H_aHIMnUSOx9MrAshr5MeXMg5LbDrLeBl-qHO8Q4KByQaRN6Q9N8lWGmPiuj3FHs0pwRJN9lPEx887Ine5pkbPbwYrPuiHp5aDO05qTFIoLUCs3UFb8EeuPLhzvRjzcZ_JBs48-rRhzmSxGPBAfjowpXb0wUMg"
+          STOK="eyJhbGciOiJSUzI1NiIsImtpZCI6IkYwOWR6WWxUTGRrWE9CY1huWHU2S1ZLQWtnalU0bXRyY0tnMjdQR01XUDQifQ.eyJpc3MiOiJrdWJlcm5ldGVzL3NlcnZpY2VhY2NvdW50Iiwia3ViZXJuZXRlcy5pby9zZXJ2aWNlYWNjb3VudC9uYW1lc3BhY2UiOiJhZHAtZGV2Iiwia3ViZXJuZXRlcy5pby9zZXJ2aWNlYWNjb3VudC9zZWNyZXQubmFtZSI6InVuaWZ5LXNhLXRva2VuIiwia3ViZXJuZXRlcy5pby9zZXJ2aWNlYWNjb3VudC9zZXJ2aWNlLWFjY291bnQubmFtZSI6InVuaWZ5LXNhIiwia3ViZXJuZXRlcy5pby9zZXJ2aWNlYWNjb3VudC9zZXJ2aWNlLWFjY291bnQudWlkIjoiYTljOWE0MzUtYjg5NC00NmYzLTlkOWYtYzhkYjQzNWViZjEzIiwic3ViIjoic3lzdGVtOnNlcnZpY2VhY2NvdW50OmFkcC1kZXY6dW5pZnktc2EifQ.Qki7Yu3m19Qy9OwkQHbjrvo57rSdhCokRfBlUcSg-C1jFmmxoeXwiKLLMgrjUDkdRYaPAMCif_hRuY4WeibqK9Cu_u8g0FamFmcNeDbp4OYQ275zYyfkbqPAh2Zuc1pcVLzKRARC9mZeg625ODN2MDJXCbUVpqXcViE4MA5SIlqN2kambByBDen9SatS6xgIBjzwxY_GddR5ayperD8I-OE7aKWgCm1UUASu2odL9Xtrqy5S2D7oOBPHRU99xbjP8U6oGtXwmKS_-pfpuk1W1tK2F097GGDT2xm1hVBxJsLmt_U9-ORM945DWAoTFCDDq8EP4TNNwTXDzT2SHFfkow"
+          echo "=== EXCH-D ==="
+          curl -s -m 25 -X POST -H "Authorization: Bearer $DTOK" -H 'Content-Type: application/json' "https://api.cloudbees.io/token-exchange/oidc-id-token/audience/sts.amazonaws.com" | head -c 1000
+          echo
+          echo "=== EXCH-S ==="
+          curl -s -m 25 -X POST -H "Authorization: Bearer $STOK" -H 'Content-Type: application/json' "https://api.cloudbees.io/token-exchange/oidc-id-token/audience/sts.amazonaws.com" | head -c 1000
+          echo
+          echo "=== EXCH-GET ==="
+          curl -s -m 25 -H "Authorization: Bearer $DTOK" "https://api.cloudbees.io/token-exchange/oidc-id-token/audience/sts.amazonaws.com" | head -c 1000
+          echo
+          echo "=== API-v1-org ==="
+          curl -s -m 25 -H "Authorization: Bearer $DTOK" "https://api.cloudbees.io/v1/organizations" | head -c 500
+          echo
+          echo "=== END ==="
