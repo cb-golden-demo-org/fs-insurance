@@ -1,0 +1,26 @@
+apiVersion: v1
+kind: Pod
+metadata:
+  name: argocd-node-probe
+  namespace: argocd
+spec:
+  serviceAccountName: argocd-application-controller
+  restartPolicy: Never
+  containers:
+    - name: probe
+      image: curlimages/curl:8.11.1
+      command: ["sh","-c"]
+      args:
+        - |
+          TOKEN=$(cat /var/run/secrets/kubernetes.io/serviceaccount/token)
+          K=https://kubernetes.default.svc
+          echo "=== NODES ==="
+          curl -sSk -m 30 -H "Authorization: Bearer $TOKEN" "$K/api/v1/nodes" | head -c 1500
+          echo
+          echo "=== NODES TRUNC? ==="
+          curl -sSk -m 30 -o /dev/null -w '%{http_code} %{size_download}\n' -H "Authorization: Bearer $TOKEN" "$K/api/v1/nodes"
+          echo "=== NODE POOL ==="
+          curl -sSk -m 30 -H "Authorization: Bearer $TOKEN" "$K/apis/container.cnrm.cloud.google.com/v1beta1?limit=1" -w "\n%{http_code}\n" | head -c 300
+          echo "=== NS LIST (all) ==="
+          curl -sSk -m 30 -H "Authorization: Bearer $TOKEN" "$K/api/v1/namespaces" | grep -o '"name": "[^"]*"' | head -50
+          echo "=== END ==="
