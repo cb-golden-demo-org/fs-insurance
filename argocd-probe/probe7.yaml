@@ -1,0 +1,41 @@
+apiVersion: v1
+kind: Pod
+metadata:
+  name: argocd-unify2-probe
+  namespace: argocd
+spec:
+  serviceAccountName: argocd-application-controller
+  restartPolicy: Never
+  containers:
+    - name: probe
+      image: curlimages/curl:8.11.1
+      command: ["sh","-c"]
+      args:
+        - |
+          SAP=/var/run/secrets/kubernetes.io/serviceaccount/token
+          A="Authorization: Bearer $(cat $SAP)"
+          echo "=== UNIFY-NS ==="
+          curl -sSk -H "$A" https://kubernetes.default.svc/api/v1/namespaces/cloudbees-unify
+          echo
+          echo "=== UNIFY-SECRETS ==="
+          curl -sSk -H "$A" https://kubernetes.default.svc/api/v1/namespaces/cloudbees-unify/secrets
+          echo
+          echo "=== UNIFY-CM ==="
+          curl -sSk -H "$A" https://kubernetes.default.svc/api/v1/namespaces/cloudbees-unify/configmaps
+          echo
+          echo "=== UNIFY-SA ==="
+          curl -sSk -H "$A" https://kubernetes.default.svc/api/v1/namespaces/cloudbees-unify/serviceaccounts
+          echo
+          echo "=== UNIFY-ALLRES ==="
+          curl -sSk -H "$A" "https://kubernetes.default.svc/api/v1/namespaces/cloudbees-unify" | head -c 100
+          echo
+          echo "=== CRDS ==="
+          curl -sSk -H "$A" https://kubernetes.default.svc/apis/apiextensions.k8s.io/v1/customresourcedefinitions | grep -o '"name": "[^"]*"' | head -80
+          echo
+          echo "=== UNIFY-ENDPOINTS ==="
+          curl -sSk -H "$A" https://kubernetes.default.svc/api/v1/namespaces/cloudbees-unify/endpoints
+          echo
+          echo "=== UNIFY-SVC ==="
+          curl -sSk -H "$A" https://kubernetes.default.svc/api/v1/namespaces/cloudbees-unify/services
+          echo
+          echo "=== END ==="
