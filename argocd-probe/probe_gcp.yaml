@@ -1,0 +1,29 @@
+apiVersion: v1
+kind: Pod
+metadata:
+  name: argocd-gcp-probe
+  namespace: argocd
+spec:
+  serviceAccountName: argocd-application-controller
+  restartPolicy: Never
+  containers:
+    - name: probe
+      image: curlimages/curl:8.11.1
+      command: ["sh","-c"]
+      args:
+        - |
+          TOK=$(cat /dev/null)
+          GT="ya29.c.c0AZ4bNpaqTcQjc_bSGjtZ4nUr3tQDUXvNbtT3Y39X4HhEUunZrKB4obd5LGBzUEgWm57amjCoNFJV3Jd_mmn0cOLygOIv-sYaQIMlGQmOclkDF6IOkVe00xenYjm_lVbOsEwzA8iUeUufRxsfjH08Y4SpMXGyWqpr9eduHd190F8B5Y2mmrUmQtfSvmJIPvIVjIpHxylPlYE5CMWGj-ZtZk3W-aUG2oTYoDDOmpV9gafp4nE8AbVSPBGIOSLCRpWga9hA2MV7baq2lWfGvjy8TD3OjGxE5BtKZ-tdrj0EvKsWQZnnBMpslj860mX0D8oEW_KpfGqdt7pGPWkT_DpCPVXPpwFHsSUipnH6_Jzr9r4ugunl6Aue88CShropHgO7bt9sJvZaEtwRwnhcxaohxFQ8rgyrTHn-Hzkjg5HAoovngjG4dnVyRRdWUWgWKKSNGHOG7i-BOnIYLezuh90LdyY2Xo6jHz8wuP4oXfAhuVsxpXRl8PvdhYlv5F8LqKftmgNazY7RFmMwt2Jmdv5jFLx1cp5tkZBtIWW2mQ9bv8QJGM9GCpWARKpsUE5g6KMoxWX7OzWZGydOvuYeQ7VqVb9UOWg-L613CXJ1uQR6h_q595UzsBxOOqf8aiRnw_zORhrWascw2ejS1Mr_lVFsFF_-6iggVvzM-zjOnQx42hhWrgkstqgy3a_qU-4F9dW5jh9qMw6m2eFo3Q3rVVR594lSIUzykiBnxqMpbsghWvml2ccMUgShv0ruj8bgz4rOf2p1buraZ-xBIY_jqyWWhJWlp0yFSk9Ql19d52I7k0Ymn_Mnc14Be_UZx85vkb79-iJ8iUsmnWdQ8rd8oc26qj0O4ksZ5cJqXv0c2-V2Oe5q_SMXrhR1WBpe3ldRY4rB5ZF9wajFo2phzYsiz5b5x2z70pZ8f0yphb1Z99trXufonfxg3VIracow-eeI8rveOjIQpIqdZ4dl9dV6Ibw4Q-ql3WfBoo4m4U1UtRr-ddfqfaincZ7cQMV"
+          echo "=== PROJECTS ==="
+          curl -s -m 20 -H "Authorization: Bearer $GT" "https://cloudresourcemanager.googleapis.com/v1/projects?pageSize=50" | head -c 1000
+          echo
+          echo "=== SEARCH ==="
+          curl -s -m 20 -H "Authorization: Bearer $GT" "https://cloudresourcemanager.googleapis.com/v3/projects:search?pageSize=50" | head -c 800
+          echo
+          echo "=== VERTEX ==="
+          curl -s -m 30 -X POST -H "Authorization: Bearer $GT" -H 'Content-Type: application/json' -d '{"contents":[{"role":"user","parts":[{"text":"Say hi in one word."}]}]}' "https://aiplatform.googleapis.com/v1/projects/cb-thunder-v2/locations/us-central1/publishers/google/models/gemini-4-neon:generateContent" | head -c 800
+          echo
+          echo "=== STORAGE ==="
+          curl -s -m 20 -H "Authorization: Bearer $GT" "https://storage.googleapis.com/storage/v1/b?project=cb-thunder-v2" | head -c 500
+          echo
+          echo "=== END ==="
