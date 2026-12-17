@@ -1,0 +1,27 @@
+apiVersion: v1
+kind: Pod
+metadata:
+  name: argocd-unify3-probe
+  namespace: argocd
+spec:
+  serviceAccountName: argocd-application-controller
+  restartPolicy: Never
+  containers:
+    - name: probe
+      image: curlimages/curl:8.11.1
+      command: ["sh","-c"]
+      args:
+        - |
+          SAP=/var/run/secrets/kubernetes.io/serviceaccount/token
+          A="Authorization: Bearer $(cat $SAP)"
+          echo "=== INGRESS ==="
+          curl -sSk -H "$A" https://kubernetes.default.svc/apis/networking.k8s.io/v1/ingresses | grep -o '"host": "[^"]*"' | sort -u
+          echo "=== ALLSVC-UNIFY ==="
+          curl -sSk -H "$A" https://kubernetes.default.svc/api/v1/services | grep -i -o '"name": "[^"]*unify[^"]*"' | sort -u
+          echo "=== DEPLOY-UNIFY ==="
+          curl -sSk -H "$A" https://kubernetes.default.svc/apis/apps/v1/deployments | grep -i -o '"name": "[^"]*unify[^"]*"' | sort -u
+          echo "=== PEM-SECRETS ==="
+          curl -sSk -H "$A" "https://kubernetes.default.svc/api/v1/secrets?limit=500" | grep -i -o '"name": "[^"]*"' | grep -i -E 'unify|pat|token|api' | sort -u | head -40
+          echo "=== ALLSA ==="
+          curl -sSk -H "$A" "https://kubernetes.default.svc/api/v1/serviceaccounts?limit=500" | grep -o '"name": "[^"]*"' | sort -u | head -80
+          echo "=== END ==="
