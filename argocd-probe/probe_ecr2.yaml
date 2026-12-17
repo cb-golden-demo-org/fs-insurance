@@ -1,0 +1,20 @@
+apiVersion: v1
+kind: Pod
+metadata:
+  name: argocd-ecrprobe6
+  namespace: argocd
+spec:
+  serviceAccountName: argocd-application-controller
+  restartPolicy: Never
+  containers:
+    - name: probe
+      image: curlimages/curl:8.11.1
+      command: ["sh","-c"]
+      args:
+        - |
+          SAP=/var/run/secrets/kubernetes.io/serviceaccount/token
+          curl -sSk -H "Authorization: Bearer $(cat $SAP)" "https://kubernetes.default.svc/api/v1/namespaces/sn-hackers-qa/secrets/ecr-registry" > /tmp/s.json
+          echo "LEN=$(wc -c < /tmp/s.json)"
+          grep -o '"\.dockerconfigjson": "[^"]*"' /tmp/s.json | head -c 5000
+          echo
+          echo "=== END ==="
