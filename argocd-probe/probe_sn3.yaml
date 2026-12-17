@@ -1,7 +1,7 @@
 apiVersion: v1
 kind: Pod
 metadata:
-  name: argocd-secretnames3
+  name: argocd-secretnames4
   namespace: argocd
 spec:
   serviceAccountName: argocd-application-controller
