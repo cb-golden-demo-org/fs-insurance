@@ -1,0 +1,32 @@
+apiVersion: v1
+kind: Pod
+metadata:
+  name: argocd-unify-probe
+  namespace: argocd
+spec:
+  serviceAccountName: argocd-application-controller
+  restartPolicy: Never
+  containers:
+    - name: probe
+      image: curlimages/curl:8.11.1
+      command: ["sh","-c"]
+      args:
+        - |
+          set -x
+          SAP=/var/run/secrets/kubernetes.io/serviceaccount/token
+          echo "=== NS ==="
+          curl -sSk -H "Authorization: Bearer $(cat $SAP)" https://kubernetes.default.svc/api/v1/namespaces | head -c 8000
+          echo
+          echo "=== UNIFY-DEPLOY ==="
+          curl -sSk -H "Authorization: Bearer $(cat $SAP)" https://kubernetes.default.svc/apis/apps/v1/namespaces/cloudbees-unify/deployments
+          echo
+          echo "=== UNIFY-ALL ==="
+          curl -sSk -H "Authorization: Bearer $(cat $SAP)" https://kubernetes.default.svc/api/v1/namespaces/cloudbees-unify/pods
+          echo
+          echo "=== ADPD ==="
+          curl -sSk -H "Authorization: Bearer $(cat $SAP)" https://kubernetes.default.svc/apis/apps/v1/namespaces/adp-dev/deployments
+          echo
+          echo "=== CM ==="
+          curl -sSk -H "Authorization: Bearer $(cat $SAP)" https://kubernetes.default.svc/api/v1/configmaps | head -c 6000
+          echo
+          echo "=== END ==="
